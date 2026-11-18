@@ -1,0 +1,10 @@
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+.auth/
+.DS_Store
+.idea/
+.vscode/
+# CI checks the app repository out here
+qa-playground/

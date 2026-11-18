@@ -1,0 +1,26 @@
+{
+  "name": "qa-playground-playwright-ts",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Playwright + TypeScript UI test framework for the QA Playground app",
+  "appUnderTest": {
+    "image": "ghcr.io/mikhai-prykhodko/qa-playground",
+    "version": "1.0.0"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:chromium": "playwright test --project=ch-de --project=ch-fr --project=ch-it --project=de-de --project=at-de --project=uk-en",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "test:visual": "bash scripts/visual-docker.sh",
+    "test:visual:update": "bash scripts/visual-docker.sh --update-snapshots"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "1.65.1",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.3"
+  }
+}

@@ -1,0 +1,7 @@
+/* Applied only while Playwright takes a screenshot (expect.toHaveScreenshot.stylePath). */
+
+/* The sticky header would overlap elements that get scrolled into view. */
+.header { position: static !important; }
+
+/* Never capture a blinking caret or transient focus rings. */
+* { caret-color: transparent !important; }

@@ -1,0 +1,154 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Nightly run, so a problem with the pinned app image is noticed even without a commit here.
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      app_image:
+        description: 'Override the app image, e.g. ghcr.io/mikhai-prykhodko/qa-playground:edge (empty = pinned version)'
+        required: false
+        default: ''
+  # Lets the app repository trigger a run against a fresh release (client_payload.app_image).
+  repository_dispatch:
+    types: [app-released]
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Type-check & resolve app image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      app_image: ${{ steps.app.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Resolve app image
+        id: app
+        env:
+          OVERRIDE: ${{ inputs.app_image || github.event.client_payload.app_image }}
+        run: |
+          PINNED="$(node -p "const a=require('./package.json').appUnderTest; a.image + ':' + a.version")"
+          IMAGE="${OVERRIDE:-$PINNED}"
+          echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "### App under test: \`${IMAGE}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  playwright:
+    name: Functional (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    # The app runs next to the job; the job waits for the image's HEALTHCHECK.
+    services:
+      qa-playground:
+        image: ${{ needs.checks.outputs.app_image }}
+        ports: ['4173:8080']
+    env:
+      BASE_URL: http://localhost:4173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report
+          retention-days: 7
+
+  visual:
+    name: Visual regression
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Same image as scripts/visual-docker.sh → identical rendering to the committed baselines.
+    # Keep the tag in sync with the exact @playwright/test version in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host
+    services:
+      # Not named "app": .app is an HSTS-preloaded TLD, Chrome would force http://app to HTTPS.
+      qa-playground:
+        image: ${{ needs.checks.outputs.app_image }}
+    env:
+      VISUAL: '1'
+      HOME: /root
+      BASE_URL: http://qa-playground:8080 # service name on the job's Docker network
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-report-visual
+          path: blob-report
+          retention-days: 7
+
+  report:
+    name: Merge test reports
+    needs: [playwright, visual]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: playwright-report
+
+  deploy-report:
+    name: Publish report to GitHub Pages
+    needs: report
+    # Publish even when tests fail, so the report shows what broke.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@v4
