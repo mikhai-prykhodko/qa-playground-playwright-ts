@@ -1,4 +1,7 @@
 import type { Locator } from '@playwright/test';
+
+import { step } from '@utils/step';
+
 import { BasePage } from './BasePage';
 
 export type Column = 'id' | 'customer' | 'city' | 'date' | 'amount' | 'status';
@@ -22,6 +25,7 @@ export class TablesPage extends BasePage {
     return this.page.getByTestId(`col-${column}`);
   }
 
+  @step((column: Column) => `Sort by ${column}`)
   async sortBy(column: Column) {
     await this.columnHeader(column).getByRole('button').click();
   }
@@ -35,6 +39,7 @@ export class TablesPage extends BasePage {
   }
 
   /** Text values of one column on the current page. */
+  @step((column: Column) => `Read the ${column} column`)
   async columnTexts(column: Column): Promise<string[]> {
     return this.rows.locator(`[data-col="${column}"]`).allTextContents();
   }
@@ -46,6 +51,7 @@ export class TablesPage extends BasePage {
       .evaluateAll((cells) => cells.map((c) => c.getAttribute('data-value') ?? c.textContent ?? ''));
   }
 
+  @step((orderId: string) => `Delete order ${orderId}`)
   async deleteRow(orderId: string) {
     await this.row(orderId).getByRole('button').click();
   }

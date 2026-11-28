@@ -1,4 +1,7 @@
 import type { Locator } from '@playwright/test';
+
+import { step } from '@utils/step';
+
 import { BasePage } from './BasePage';
 
 export interface Address {
@@ -29,17 +32,21 @@ export class CheckoutPage extends BasePage {
     return this.page.getByTestId(`checkout-error-${field}`);
   }
 
+  @step('Read the offered payment methods')
   async paymentMethods(): Promise<string[]> {
     return this.paymentOptions.evaluateAll((inputs) => inputs.map((i) => (i as HTMLInputElement).value));
   }
 
+  @step((address: Address) => `Fill in the address (${address.city})`)
   async fillAddress(address: Address) {
     if (address.fullName !== undefined) await this.fullName.fill(address.fullName);
+
     await this.street.fill(address.street);
     await this.postal.fill(address.postal);
     await this.city.fill(address.city);
   }
 
+  @step((_address: Address, payment: string) => `Place the order, pay with ${payment}`)
   async placeOrder(address: Address, payment: string) {
     await this.fillAddress(address);
     await this.payment(payment).check();

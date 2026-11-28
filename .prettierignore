@@ -1,0 +1,10 @@
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.auth/
+qa-playground/
+# Visual baselines are binary; snapshots folders hold only PNGs
+**/*-snapshots/
+package-lock.json

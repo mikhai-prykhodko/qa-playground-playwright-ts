@@ -1,0 +1,63 @@
+name: Known issues
+
+# The bug report run: the same suite with the known-issue markers switched off
+# (KNOWN_ISSUES=report), so every known bug fails for real and shows in the report with its
+# ticket annotation. This workflow is EXPECTED to be red while bugs are open; the main CI
+# stays green because there the same failures are marked as expected (test.fail).
+
+on:
+  schedule:
+    - cron: '0 5 * * 1' # Mondays
+  workflow_dispatch:
+    inputs:
+      app_image:
+        description: 'Override the app image (empty = pinned version)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve app image
+    runs-on: ubuntu-latest
+    outputs:
+      app_image: ${{ steps.app.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: app
+        env:
+          OVERRIDE: ${{ inputs.app_image }}
+        run: |
+          PINNED="$(node -p "const a=require('./package.json').appUnderTest; a.image + ':' + a.version")"
+          echo "image=${OVERRIDE:-$PINNED}" >> "$GITHUB_OUTPUT"
+
+  known-issues:
+    name: Known issues (markers off)
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      qa-playground:
+        image: ${{ needs.resolve.outputs.app_image }}
+        ports: ['4173:8080']
+    env:
+      BASE_URL: http://localhost:4173
+      KNOWN_ISSUES: report
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run the suite without known-issue markers
+        run: npx playwright test --reporter=list,html
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: known-issues-report
+          path: playwright-report
+          retention-days: 30

@@ -15,6 +15,22 @@ export async function freezeTime(page: Page) {
 
 export async function waitForStableUi(page: Page) {
   await page.evaluate(() => document.fonts.ready);
+  // Lazy images below the fold never load during a full-page screenshot: load them all now.
+  await page.evaluate(async () => {
+    const images = [...document.querySelectorAll('img')];
+
+    images.forEach((img) => (img.loading = 'eager'));
+    await Promise.all(
+      images.map((img) =>
+        img.complete
+          ? null
+          : new Promise((resolve) => {
+              img.addEventListener('load', resolve, { once: true });
+              img.addEventListener('error', resolve, { once: true });
+            }),
+      ),
+    );
+  });
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await expect(page.locator('.toast')).toHaveCount(0); // no transient toasts on screen
 }

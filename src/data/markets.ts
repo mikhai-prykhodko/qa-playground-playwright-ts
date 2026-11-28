@@ -18,10 +18,12 @@ export interface MarketData {
   payments: string[];
   shippingFee: number;
   freeShippingFrom: number;
-  products: { visible: string[]; hidden: string[]; outOfStock: string[] };
-  /** Gross prices of a few products used in cart calculations. */
-  prices: { 'p-bottle': number; 'p-backpack': number };
+  /** Totals and sale prices are rounded to this step (CH: 5 centimes). */
+  roundingStep: number;
 }
+
+/** Shop-wide rule: at or below this stock a product shows "only N left". */
+export const LOW_STOCK_THRESHOLD = 5;
 
 export const MARKETS: Record<MarketCode, MarketData> = {
   ch: {
@@ -37,12 +39,7 @@ export const MARKETS: Record<MarketCode, MarketData> = {
     payments: ['card', 'twint', 'invoice'],
     shippingFee: 9.9,
     freeShippingFrom: 100,
-    products: {
-      visible: ['p-backpack', 'p-bottle', 'p-knife', 'p-chocolate', 'p-tea', 'p-jacket'],
-      hidden: ['p-pretzel'],
-      outOfStock: ['p-tea'],
-    },
-    prices: { 'p-bottle': 24.9, 'p-backpack': 89.9 },
+    roundingStep: 0.05,
   },
   de: {
     code: 'de',
@@ -57,12 +54,7 @@ export const MARKETS: Record<MarketCode, MarketData> = {
     payments: ['card', 'klarna', 'paypal'],
     shippingFee: 4.95,
     freeShippingFrom: 50,
-    products: {
-      visible: ['p-backpack', 'p-bottle', 'p-knife', 'p-pretzel', 'p-jacket'],
-      hidden: ['p-chocolate', 'p-tea'],
-      outOfStock: [],
-    },
-    prices: { 'p-bottle': 19.99, 'p-backpack': 79.99 },
+    roundingStep: 0.01,
   },
   at: {
     code: 'at',
@@ -77,12 +69,7 @@ export const MARKETS: Record<MarketCode, MarketData> = {
     payments: ['card', 'eps', 'paypal'],
     shippingFee: 5.9,
     freeShippingFrom: 60,
-    products: {
-      visible: ['p-backpack', 'p-bottle', 'p-knife', 'p-pretzel', 'p-jacket'],
-      hidden: ['p-chocolate', 'p-tea'],
-      outOfStock: [],
-    },
-    prices: { 'p-bottle': 21.99, 'p-backpack': 82.99 },
+    roundingStep: 0.01,
   },
   uk: {
     code: 'uk',
@@ -93,15 +80,10 @@ export const MARKETS: Record<MarketCode, MarketData> = {
     vatRate: 20,
     phonePrefix: '+44',
     privacyLaw: 'UK GDPR',
-    postal: { valid: ['SW1A 1AA', 'M1 1AE', 'EC1A1BB'], invalid: ['12345', 'SW1A', 'ABC DEF'] },
+    postal: { valid: ['SW1A 1AA', 'M1 1AE', 'EC1A1BB', 'sw1a 1aa'], invalid: ['12345', 'SW1A', 'ABC DEF'] },
     payments: ['card', 'paypal'],
     shippingFee: 3.99,
     freeShippingFrom: 40,
-    products: {
-      visible: ['p-backpack', 'p-bottle', 'p-knife', 'p-tea', 'p-jacket'],
-      hidden: ['p-chocolate', 'p-pretzel'],
-      outOfStock: ['p-tea'],
-    },
-    prices: { 'p-bottle': 17.49, 'p-backpack': 69.99 },
+    roundingStep: 0.01,
   },
 };

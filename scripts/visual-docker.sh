@@ -14,6 +14,17 @@ set -euo pipefail
 TESTS_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$TESTS_ROOT"
 
+# Load .env like playwright.config.ts does: variables already set in the shell win.
+if [ -f .env ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; esac
+    key="${line%%=*}"; value="${line#*=}"
+    value="${value%\"}"; value="${value#\"}"
+    # only if the shell hasn't set it at all — an explicitly empty value (BASE_URL=) also wins
+    [ -z "${!key+set}" ] && [ -n "$value" ] && export "$key=$value"
+  done < .env
+fi
+
 PW_VERSION="$(node -p "require('@playwright/test/package.json').version")"
 PW_IMAGE="mcr.microsoft.com/playwright:v${PW_VERSION}-noble"
 APP_IMAGE="${APP_IMAGE:-$(node -p "const a=require('./package.json').appUnderTest; a.image + ':' + a.version")}"

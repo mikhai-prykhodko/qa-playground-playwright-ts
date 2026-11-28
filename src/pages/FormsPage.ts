@@ -1,4 +1,7 @@
 import type { Locator } from '@playwright/test';
+
+import { step } from '@utils/step';
+
 import { BasePage } from './BasePage';
 
 export interface RegistrationData {
@@ -45,9 +48,7 @@ export class FormsPage extends BasePage {
   readonly result = this.page.getByTestId('form-result');
 
   /** The comments textarea has no test id on purpose — locate it via its accessible role. */
-  get comments(): Locator {
-    return this.page.getByRole('textbox', { name: /comments|kommentare|commentaires|commenti/i });
-  }
+  readonly comments = this.page.getByRole('textbox', { name: /comments|kommentare|commentaires|commenti/i });
 
   genderRadio(value: RegistrationData['gender']): Locator {
     return this.page.locator(`input[name="gender"][value="${value}"]`);
@@ -62,32 +63,49 @@ export class FormsPage extends BasePage {
   }
 
   /** Custom (non-native) dropdown: open it and click an option by its visible label. */
+  @step((label: string) => `Choose contact "${label}"`)
   async chooseContact(label: string) {
     await this.contactTrigger.click();
     await this.page.getByRole('option', { name: label, exact: true }).click();
   }
 
+  @step((data: RegistrationData) => `Fill in the registration for ${data.firstName} ${data.lastName}`)
   async fill(data: RegistrationData) {
     await this.firstName.fill(data.firstName);
     await this.lastName.fill(data.lastName);
     await this.email.fill(data.email);
     await this.password.fill(data.password);
+
     if (data.birthDate) await this.birthDate.fill(data.birthDate);
+
     await this.postalCode.fill(data.postalCode);
+
     if (data.phone) await this.phone.fill(data.phone);
+
     await this.genderRadio(data.gender).check();
     for (const interest of data.interests ?? []) await this.interestCheckbox(interest).check();
+
     if (data.contact) {
       await this.contactTrigger.click();
-      await this.page.getByRole('listbox').getByRole('option').nth(['email', 'phone', 'post'].indexOf(data.contact)).click();
+      await this.page
+        .getByRole('listbox')
+        .getByRole('option')
+        .nth(['email', 'phone', 'post'].indexOf(data.contact))
+        .click();
     }
+
     if (data.experience !== undefined) await this.experience.fill(String(data.experience));
+
     if (data.newsletter) await this.newsletter.click();
+
     if (data.cv) await this.cvUpload.setInputFiles(data.cv);
+
     if (data.comments) await this.comments.fill(data.comments);
+
     if (data.acceptTerms) await this.terms.check();
   }
 
+  @step('Submit the registration')
   async submit() {
     await this.submitButton.click();
   }

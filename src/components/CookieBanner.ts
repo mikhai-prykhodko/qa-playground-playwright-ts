@@ -1,22 +1,20 @@
-import type { Locator, Page } from '@playwright/test';
+import { step } from '@utils/step';
 
-export class CookieBanner {
+import { BaseComponent } from './BaseComponent';
+
+/** Component object: the cookie consent banner. Root: [data-testid="cookie-banner"]. */
+export class CookieBanner extends BaseComponent {
   static readonly STORAGE_KEY = 'qa.cookieConsent';
 
-  readonly root: Locator;
-  readonly acceptButton: Locator;
-  readonly rejectButton: Locator;
+  readonly acceptButton = this.root.getByTestId('cookie-accept');
+  readonly rejectButton = this.root.getByTestId('cookie-reject');
 
-  constructor(page: Page) {
-    this.root = page.getByTestId('cookie-banner');
-    this.acceptButton = page.getByTestId('cookie-accept');
-    this.rejectButton = page.getByTestId('cookie-reject');
-  }
-
+  @step('Accept cookies')
   async accept() {
     await this.acceptButton.click();
   }
 
+  @step('Reject cookies')
   async reject() {
     await this.rejectButton.click();
   }

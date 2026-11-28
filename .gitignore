@@ -8,3 +8,9 @@ blob-report/
 .vscode/
 # CI checks the app repository out here
 qa-playground/
+
+# Local settings (template: .env.example)
+.env
+.env.*
+!.env.example
+

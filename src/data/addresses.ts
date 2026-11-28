@@ -1,4 +1,5 @@
 import type { Address } from '@pages/CheckoutPage';
+
 import type { MarketCode } from './markets';
 
 export const ADDRESSES: Record<MarketCode, Address> = {
