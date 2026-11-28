@@ -134,7 +134,7 @@ jobs:
           path: all-blob-reports
           pattern: blob-report-*
           merge-multiple: true
-      - run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - run: npx playwright merge-reports --config merge.config.ts --reporter html ./all-blob-reports
       - uses: actions/upload-pages-artifact@v3
         with:
           path: playwright-report
