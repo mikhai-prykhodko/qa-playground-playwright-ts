@@ -263,6 +263,9 @@ check correct behaviour and fail. Which failures are already known is recorded s
 },
 ```
 
+`platforms: ['linux']` limits an entry to an operating system, for bugs that only show with Linux fonts
+in CI (QA-18: the registration form is 66px too wide at 320px on Linux, fine on macOS).
+
 An automatic fixture (`knownIssue` in `src/fixtures/test.ts`) matches each test against the registry:
 
 | Run | What happens to a known bug's test | Result |
@@ -274,7 +277,7 @@ An automatic fixture (`knownIssue` in `src/fixtures/test.ts`) matches each test 
 So the pipeline stays green, the evidence stays in the report, and a new bug (not in the registry)
 still turns the build red. Current registry: 10 functional bugs (VAT, payment methods, free-shipping
 boundary, order numbers, postcodes, a missing translation, Italian dates, logout empties the cart,
-the confirmation without an order number, the Swiss header breaking into two rows at 1024px) and 7
+the confirmation without an order number, the Swiss header breaking into two rows at 1024px) and 8
 accessibility issues.
 
 **Free-shipping boundary.** No discovery-based test hit the threshold *exactly*, so `>` vs `>=` was

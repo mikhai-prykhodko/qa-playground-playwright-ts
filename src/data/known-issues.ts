@@ -20,6 +20,8 @@ export interface KnownIssue {
   tests: string[];
   /** Playwright projects where the bug shows (e.g. "at-de"). Omit = every project the test runs in. */
   projects?: string[];
+  /** Operating systems where the bug shows (e.g. ['linux'] = CI only, it renders fine on macOS). Omit = all. */
+  platforms?: NodeJS.Platform[];
   /** Link to the bug ticket */
   url?: string;
 }
@@ -89,6 +91,14 @@ export const KNOWN_ISSUES: KnownIssue[] = [
       'Switzerland: at 1024px the header breaks into two rows, the search jumps to the right (three language buttons + long labels; German already below 1100px)',
     tests: ['I18N-12'],
     projects: [...CH, 'firefox', 'webkit'],
+  },
+  {
+    id: 'QA-18',
+    description:
+      'Registration form scrolls horizontally by 66px at 320px width on Linux (wider fonts than macOS) — WCAG 1.4.10',
+    tests: ['WCAG-11-forms'],
+    projects: CH_DE_ALL_BROWSERS,
+    platforms: ['linux'],
   },
 
   // ── Accessibility ───────────────────────────────────────────────────────────────────────────

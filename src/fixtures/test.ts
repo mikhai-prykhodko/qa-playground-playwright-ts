@@ -67,7 +67,10 @@ export const test = base.extend<MarketOptions & Fixtures>({
     async ({}, use, testInfo) => {
       const ids = new Set(testInfo.tags.map((t) => t.replace(/^@/, '')));
       const issue = KNOWN_ISSUES.find(
-        (i) => i.tests.some((id) => ids.has(id)) && (!i.projects || i.projects.includes(testInfo.project.name)),
+        (i) =>
+          i.tests.some((id) => ids.has(id)) &&
+          (!i.projects || i.projects.includes(testInfo.project.name)) &&
+          (!i.platforms || i.platforms.includes(process.platform)),
       );
 
       if (issue) {

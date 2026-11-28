@@ -209,12 +209,29 @@ const CHECKS: Record<WcagCheck, Check> = {
 
       if (overflow <= 1) return [];
 
-      const culprit = [...document.querySelectorAll('main *')].find(
-        (el) => el.getBoundingClientRect().right > window.innerWidth + 1,
-      );
+      // The innermost elements that stick out (anywhere on the page, not only in <main>): those
+      // are the cause, their ancestors only stick out because of them.
+      // Content inside its own scroll/clip container (e.g. a swipeable nav strip) does not widen the page.
+      const clipped = (el: Element) => {
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+          if (getComputedStyle(p).overflowX !== 'visible') return true;
+        }
+
+        return false;
+      };
+      const sticksOut = (el: Element) => el.getBoundingClientRect().right > window.innerWidth + 1 && !clipped(el);
+      const culprits = [...document.body.querySelectorAll('*')]
+        .filter((el) => sticksOut(el) && ![...el.children].some(sticksOut))
+        .slice(0, 3)
+        .map((el) => {
+          const id = el.getAttribute('data-testid') ?? el.getAttribute('name') ?? el.id;
+          const text = (el.textContent ?? '').trim().slice(0, 30);
+
+          return `<${el.tagName.toLowerCase()}${id ? ` "${id}"` : ''}> ${Math.round(el.getBoundingClientRect().right)}px${text ? ` "${text}"` : ''}`;
+        });
 
       return [
-        `page scrolls horizontally by ${overflow}px at ${window.innerWidth}px width${culprit ? ` (e.g. "${(culprit.textContent ?? '').trim().slice(0, 40)}")` : ''}`,
+        `page scrolls horizontally by ${overflow}px at ${window.innerWidth}px width${culprits.length ? `; sticking out: ${culprits.join(', ')}` : ''}`,
       ];
     }),
 };
