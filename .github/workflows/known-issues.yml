@@ -2,8 +2,9 @@ name: Known issues
 
 # The bug report run: the same suite with the known-issue markers switched off
 # (KNOWN_ISSUES=report), so every known bug fails for real and shows in the report with its
-# ticket annotation. This workflow is EXPECTED to be red while bugs are open; the main CI
-# stays green because there the same failures are marked as expected (test.fail).
+# ticket annotation. The job summary lists the failures by bug id. The job is green while only
+# KNOWN bugs fail, and red when a test fails that is not in the register (a new bug or a broken
+# test) or when the run did not complete. Known bugs that pass again are reported as "fixed?".
 
 on:
   schedule:
@@ -25,7 +26,7 @@ jobs:
     outputs:
       app_image: ${{ steps.app.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: app
         env:
           OVERRIDE: ${{ inputs.app_image }}
@@ -46,16 +47,23 @@ jobs:
       BASE_URL: http://localhost:4173
       KNOWN_ISSUES: report
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Run the suite without known-issue markers
-        run: npx playwright test --reporter=list,html
-      - uses: actions/upload-artifact@v4
+        # known bugs make this step fail by design; the summary step below decides the job result
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: known-issues-results.json
+        run: npx playwright test --reporter=list,html,json
+      - name: Summary by bug id (fails only on failures that are not a known bug)
+        if: ${{ !cancelled() }}
+        run: node scripts/known-issues-summary.mjs known-issues-results.json
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: known-issues-report

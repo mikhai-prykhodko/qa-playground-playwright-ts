@@ -274,6 +274,12 @@ An automatic fixture (`knownIssue` in `src/fixtures/test.ts`) matches each test 
 | Bug report (`npm run test:known-issues`, `known-issues.yml` weekly) | markers off, the test **fails for real** | red, by design |
 | After the bug is fixed | "expected to fail, but passed" | red → delete the entry |
 
+The weekly `known-issues.yml` run ends with a **summary by bug id** (`scripts/known-issues-summary.mjs`,
+in the job summary): which known bugs still fail and where, which known bugs pass again ("fixed?
+remove them"), and every failure that is **not** a known bug. The job is green while only known bugs
+fail, and red on a new failure or when the run did not complete, so "red" always means something new.
+
+
 So the pipeline stays green, the evidence stays in the report, and a new bug (not in the registry)
 still turns the build red. Current registry: 10 functional bugs (VAT, payment methods, free-shipping
 boundary, order numbers, postcodes, a missing translation, Italian dates, logout empties the cart,
